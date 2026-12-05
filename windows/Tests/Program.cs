@@ -10,6 +10,13 @@ if (OperatingSystem.IsMacOS())
             _ => IntPtr.Zero
         });
 
+if (OperatingSystem.IsWindows() && args is ["--forward-course", var pipeName, var address])
+{
+    using var primary = Zhibei.Desktop.InstanceActivation.Start(address, pipeName);
+    Environment.ExitCode = primary is null ? 0 : 1;
+    return;
+}
+
 int checks = 0;
 void Check(bool value, string label)
 {
@@ -232,6 +239,11 @@ try
         recoveryDir.GetFiles("library.sqlite*").Length == 2, "恢复失败原库不变且不留临时文件");
 }
 finally { recoveryDir.Delete(recursive: true); }
+if (OperatingSystem.IsWindows())
+{
+    Check(await ActivationTests.ForwardDuringStartup(), "启动期间的两次课程链接均交给原窗口");
+    Check(await ActivationTests.ForwardAfterBusyPipe(), "管道占用超过三秒后仍可转交课程");
+}
 Console.WriteLine($"通过 {checks} 项校验");
 
 sealed class CatalogServer(string sample) : HttpMessageHandler

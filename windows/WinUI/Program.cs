@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
@@ -11,7 +14,7 @@ internal static class Program
         string? address = args is [var link] ? link : null;
         string? course = address is null ? null : CourseLink.Parse(address);
         if (args.Length > 0 && course is null) return;
-        using var activation = InstanceActivation.Start(address);
+        using var activation = StartOrForward(address);
         if (activation is null) return;
 
         WinRT.ComWrappersSupport.InitializeComWrappers();
@@ -22,6 +25,20 @@ internal static class Program
             _ = new DesktopApp(activation, course, dispatcher);
         });
     }
+
+    static InstanceActivation? StartOrForward(string? address)
+    {
+        try { return InstanceActivation.Start(address); }
+        catch (Exception error) when (error is TimeoutException or IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning(error.Message);
+            MessageBoxW(IntPtr.Zero, "暂时无法连接到已打开的智悲佛网窗口，请稍后重试。", "智悲佛网", 0x30);
+            return null;
+        }
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
 }
 
 public sealed partial class DesktopApp : Application
