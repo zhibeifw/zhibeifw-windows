@@ -16,6 +16,7 @@ sealed class CourseArtwork : Border
     readonly Image picture = new() { Stretch = Stretch.UniformToFill };
     int revision;
     int requestedWidth;
+    bool retryWhenOnline;
     MainWindow? owner;
     public CourseArtwork()
     {
@@ -27,6 +28,7 @@ sealed class CourseArtwork : Border
             if (owner != null)
             {
                 owner.RetryArtwork += RetryMissing;
+                owner.ArtworkConnection.Reconnected += RetryAfterReconnect;
                 LayoutUpdated += UpdateWidth;
             }
             if (picture.Source == null) Reset();
@@ -34,6 +36,7 @@ sealed class CourseArtwork : Border
         Unloaded += (_, _) => {
             if (owner == null) return;
             owner.RetryArtwork -= RetryMissing;
+            owner.ArtworkConnection.Reconnected -= RetryAfterReconnect;
             LayoutUpdated -= UpdateWidth;
             owner.ForgetArtwork(this);
             owner = null;
@@ -44,6 +47,7 @@ sealed class CourseArtwork : Border
     void Reset()
     {
         revision++;
+        retryWhenOnline = false;
         picture.BeginAnimation(OpacityProperty, null);
         picture.Source = null;
         SetResourceReference(BackgroundProperty, "SubtleFillColorSecondaryBrush");
@@ -83,8 +87,20 @@ sealed class CourseArtwork : Border
     {
         if (picture.Source == null) Reset();
     }
+    void RetryAfterReconnect()
+    {
+        if (retryWhenOnline && picture.Source == null && owner is { } window && window.ArtworkConnection.Online)
+            window.QueueArtwork(this);
+    }
     internal async Task Load(Covers covers)
     {
+        if (owner is not { } window) return;
+        var connection = window.ArtworkConnection;
+        bool afterReconnect = retryWhenOnline;
+        if (afterReconnect && !connection.Online) return;
+        retryWhenOnline = false;
+        bool startedOnline = connection.Online;
+        int disconnects = connection.Disconnects;
         int requested = revision;
         var load = covers.Get(CoverPath, requestedWidth);
         bool animate = !load.IsCompleted;
@@ -92,7 +108,13 @@ sealed class CourseArtwork : Border
         if (revision != requested || owner == null) return;
         if (bitmap == null)
         {
-            if (picture.Source == null) ShowFallback();
+            if (picture.Source == null)
+            {
+                ShowFallback();
+                retryWhenOnline = !afterReconnect &&
+                    (!startedOnline || !connection.Online || disconnects != connection.Disconnects);
+                RetryAfterReconnect();
+            }
             return;
         }
         picture.Source = bitmap;

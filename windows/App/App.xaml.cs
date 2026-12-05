@@ -8,10 +8,19 @@ namespace Zhibei.Desktop;
 
 public partial class App : Application
 {
+    InstanceActivation? activation;
+
     void OnStartup(object sender, StartupEventArgs args)
     {
         try
         {
+            string? address = args.Args is [var link] ? link : null;
+            string? courseId = address is null ? null : CourseLink.Parse(address);
+            if (args.Args.Length > 0 && courseId is null) { Shutdown(); return; }
+            activation = InstanceActivation.Start(address);
+            if (activation is null) { Shutdown(); return; }
+            _ = activation.Listen(id => Dispatcher.InvokeAsync(() => (MainWindow as MainWindow)?.OpenCourseLink(id)));
+
             using var design = JsonDocument.Parse(typeof(App).Assembly.GetManifestResourceStream("design.json")!);
             var root = design.RootElement;
             var component = root.GetProperty("component");
@@ -76,13 +85,20 @@ public partial class App : Application
             Resources["Rates"] = root.GetProperty("ratePicker").GetProperty("rates").EnumerateArray().Select(v => v.GetDouble()).ToArray();
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZhibeiFW");
             Directory.CreateDirectory(dir);
-            MainWindow = new MainWindow(dir) { Language = XmlLanguage.GetLanguage("zh-CN") };
-            MainWindow.Show();
+            var window = new MainWindow(dir, courseId) { Language = XmlLanguage.GetLanguage("zh-CN") };
+            MainWindow = window;
+            window.Show();
         }
         catch (Exception ex)
         {
             MessageBox.Show("无法启动智悲佛网。\n" + ex.Message, "智悲佛网", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        activation?.Dispose();
+        base.OnExit(e);
     }
 }

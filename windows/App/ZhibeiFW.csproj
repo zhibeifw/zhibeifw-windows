@@ -18,6 +18,12 @@
     <InformationalVersion>$(Version)+$(BuildNumber)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(ZhibeiStoreBuild)' == 'true'">
+    <DefineConstants>$(DefineConstants);ZHIBEI_STORE_BUILD</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ZhibeiTestBuild)' == 'true'">
+    <DefineConstants>$(DefineConstants);ZHIBEI_TEST_BUILD</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj"/>
     <Resource Include="App.ico"/>

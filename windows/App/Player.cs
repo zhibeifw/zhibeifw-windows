@@ -1,5 +1,9 @@
 using System.Diagnostics;
-using System.Windows.Threading;
+#if ZBFW_WINUI
+using Dispatcher = Microsoft.UI.Dispatching.DispatcherQueue;
+#else
+using Dispatcher = System.Windows.Threading.Dispatcher;
+#endif
 using Windows.Media;
 using Windows.Media.Core;
 using Windows.Media.Playback;
@@ -33,7 +37,16 @@ sealed class Player(Store store, ContentService network, Dispatcher ui, Cancella
     // 每次换集都用该集独立的系统播放器，只接受当前实例的回调。
     void OnUi(MediaPlayer sender, Action work)
     {
-        ui.InvokeAsync(() => { if (sender == media) work(); });
+        Post(() => { if (sender == media) work(); });
+    }
+
+    void Post(Action work)
+    {
+#if ZBFW_WINUI
+        ui.TryEnqueue(() => work());
+#else
+        ui.InvokeAsync(work);
+#endif
     }
 
     public async void Start(Course course, Episode episode, bool playCourse)
@@ -198,7 +211,7 @@ sealed class Player(Store store, ContentService network, Dispatcher ui, Cancella
         if (minutes > 0)
         {
             System.Threading.Timer? current = null;
-            current = new System.Threading.Timer(_ => ui.InvokeAsync(() => {
+            current = new System.Threading.Timer(_ => Post(() => {
                 if (sleepTimer != current) return;
                 if (!opened && media != null) Release();
                 else media?.Pause();

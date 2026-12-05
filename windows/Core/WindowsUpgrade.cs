@@ -44,7 +44,7 @@ public sealed record WindowsUpgrade(string LatestVersion, string MinVersion, str
 public enum WindowsUpdateStatus { Current, Available, Outdated, Failed }
 public sealed record WindowsUpdateResult(WindowsUpdateStatus Status, WindowsUpgrade? Release = null, bool ShowDialog = false);
 
-public sealed class WindowsUpdateChecker(Store store, ContentService network, string currentVersion)
+public sealed class WindowsUpdateChecker(Store store, ContentService network, string currentVersion, bool storeManaged = false)
 {
     const string CacheKey = "update.windows.cache";
     const string ReminderKey = "update.windows.reminder";
@@ -83,7 +83,8 @@ public sealed class WindowsUpdateChecker(Store store, ContentService network, st
         if (upgrade == null || WindowsUpgrade.CompareVersions(currentVersion, upgrade.LatestVersion) != -1)
             return new(WindowsUpdateStatus.Current);
         if (WindowsUpgrade.CompareVersions(currentVersion, upgrade.MinVersion) == -1)
-            return new(WindowsUpdateStatus.Outdated, upgrade, manual);
+            return new(WindowsUpdateStatus.Outdated, upgrade, manual && !storeManaged);
+        if (storeManaged) return new(WindowsUpdateStatus.Current);
 
         var reminder = Read<Reminder>(ReminderKey);
         bool suppressed = reminder?.Version == upgrade.LatestVersion && now - reminder.At < TimeSpan.FromDays(7);

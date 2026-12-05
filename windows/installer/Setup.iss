@@ -10,6 +10,7 @@ AppPublisherURL=https://zhibeifw.com/
 DefaultDirName={localappdata}\Programs\ZhibeiFW
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+ChangesAssociations=yes
 MinVersion=10.0.22621
 ArchitecturesAllowed=x64compatible or arm64
 ArchitecturesInstallIn64BitMode=x64compatible or arm64
@@ -30,6 +31,12 @@ Name: "zh"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 Source: "{#PayloadRoot}\win-arm64\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: IsArm64
 Source: "{#PayloadRoot}\win-x64\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: not IsArm64
 Source: "..\Notices\*.txt"; DestDir: "{app}\Licenses"; Flags: ignoreversion
+
+[Registry]
+Root: HKCU; Subkey: "Software\Classes\zhibeifw"; ValueType: string; ValueData: "URL:{#AppName}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\zhibeifw"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\zhibeifw\DefaultIcon"; ValueType: string; ValueData: """{app}\{#AppExe}"",0"
+Root: HKCU; Subkey: "Software\Classes\zhibeifw\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""
 
 [Icons]
 Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"

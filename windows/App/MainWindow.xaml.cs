@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Net.Http;
-using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Automation;
@@ -29,8 +28,10 @@ public partial class MainWindow : Window
     readonly HttpClient http = new(new HttpClientHandler { UseCookies = false });
     readonly ContentService network;
     readonly WindowsUpdateChecker updates;
-    static readonly string Version = typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+    static string Version => AppDistribution.Version;
     readonly Covers covers;
+    internal CoverConnection ArtworkConnection { get; }
+    readonly CatalogRecovery catalogRecovery;
     readonly Player player;
     readonly PlaybackSpectrum spectrum;
     readonly UISettings uiSettings = new();
@@ -55,14 +56,20 @@ public partial class MainWindow : Window
     readonly HashSet<string> dismissedAppNotices = new(StringComparer.Ordinal);
     readonly SemaphoreSlim refreshGate = new(1);
     bool ready, settingNav, settingPlayer, seeking, closed;
+    string? launchCourse;
     DateTime lastSync;
     int renderNumber;
     record Location(string Page, string Key = "", bool Reverse = false, string Parent = "", string Query = "");
     Course? FindCourse(string id) => catalog.Courses.Find(c => c.Id == id);
 
-    internal MainWindow(string directory)
+    internal MainWindow(string directory, string? courseId = null)
     {
         InitializeComponent();
+        var dispatcher = Dispatcher;
+        ArtworkConnection = new(work => dispatcher.InvokeAsync(work));
+        catalogRecovery = new(ArtworkConnection, refreshGate, lifetime.Token, () => RefreshCatalog(reconnected: true));
+        ArtworkConnection.Reconnected += () => _ = catalogRecovery.Retry();
+        launchCourse = courseId;
         BrowseArea.Children.Remove(Hero);
         courseHeader = new ListBoxItem { Content = Hero, HorizontalContentAlignment = HorizontalAlignment.Stretch };
         searchDelay.Tick += (_, _) => { searchDelay.Stop(); if (location.Page == "搜索") Render(); };
@@ -73,7 +80,7 @@ public partial class MainWindow : Window
         };
         store = new Store(Path.Combine(directory, "zhibeifw.db"), out var cached);
         network = new(store, http);
-        updates = new(store, network, Version);
+        updates = new(store, network, Version, AppDistribution.StoreManaged);
         covers = new(network, Path.Combine(directory, "covers"), lifetime.Token);
         player = new(store, network, Dispatcher, lifetime.Token);
         player.PlaybackFailed += ShowPlaybackFailure;
@@ -113,7 +120,8 @@ public partial class MainWindow : Window
             }
             ready = true;
             LaunchScreen.Visibility = Visibility.Collapsed;
-            Render();
+            if (launchCourse is {} id) { launchCourse = null; OpenCourseLink(id); }
+            else Render();
             await Task.WhenAll(Refresh(), CheckForUpdatesInBackground());
         };
         Activated += async (_, _) => {
@@ -140,6 +148,7 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) => {
             closed = true;
+            ArtworkConnection.Dispose();
             uiSettings.AdvancedEffectsEnabledChanged -= TransparencyChanged;
             SystemParameters.StaticPropertyChanged -= GlassSystemParametersChanged;
             searchDelay.Stop();
@@ -187,9 +196,11 @@ public partial class MainWindow : Window
         finally { refreshGate.Release(); }
     }
 
-    async Task RefreshCatalog(bool fromRouteCheck = false, bool userInitiated = false)
+    async Task RefreshCatalog(bool fromRouteCheck = false, bool userInitiated = false, bool reconnected = false)
     {
         bool initial = catalog.Categories.Count == 0;
+        bool onlineAtStart = ArtworkConnection.Online;
+        int disconnectsAtStart = ArtworkConnection.Disconnects;
 
         try
         {
@@ -207,11 +218,12 @@ public partial class MainWindow : Window
                     StartActions.Visibility = Visibility.Collapsed;
                 }
                 try { result = await network.RefreshCatalog(tag, lifetime.Token, RefreshAppNotice); break; }
-                catch (Exception ex) when (initial && attempt < 3 && !lifetime.IsCancellationRequested &&
+                catch (Exception ex) when (initial && !fromRouteCheck && !reconnected && attempt < 3 && !lifetime.IsCancellationRequested &&
                     ex is HttpRequestException or IOException or OperationCanceledException or JsonException)
                 { await Task.Delay(TimeSpan.FromSeconds(2 * attempt), lifetime.Token); }
             }
             if (closed) return;
+            catalogRecovery.Succeeded();
             if (result != null)
             {
                 catalog = result;
@@ -225,7 +237,10 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or
             InvalidDataException or JsonException or ArgumentException or InvalidOperationException)
         {
-            if (closed || fromRouteCheck) return;
+            if (closed) return;
+            if (ex is HttpRequestException or IOException or OperationCanceledException)
+                catalogRecovery.Failed(onlineAtStart, disconnectsAtStart);
+            if (fromRouteCheck) return;
             if (initial)
             {
                 StartTitle.Text = "暂时无法连接"; StartMessage.Text = "";
@@ -272,6 +287,22 @@ public partial class MainWindow : Window
     void CoursePage(string id, bool fromCard = false)
     {
         if (location.Page != "课程" || location.Key != id) Navigate(new("课程", id, Parent: ParentPage, Query: fromCard ? SidebarSearch.Text : ""));
+    }
+    internal void OpenCourseLink(string? courseId)
+    {
+        if (closed) return;
+        if (courseId is not null)
+        {
+            if (ready) CoursePage(courseId);
+            else launchCourse = courseId;
+        }
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        if (!Activate() && courseId is not null && !Topmost)
+        {
+            // Show the requested course even when Windows keeps keyboard focus in the browser.
+            Topmost = true;
+            Topmost = false;
+        }
     }
     void CategoryPage(string id)
     {
@@ -328,6 +359,12 @@ public partial class MainWindow : Window
 
     void OpenOutdatedDownload(object sender, RoutedEventArgs e)
     {
+        if (AppDistribution.StoreManaged)
+        {
+            try { Process.Start(new ProcessStartInfo(AppDistribution.StorePage.AbsoluteUri) { UseShellExecute = true }); }
+            catch (Win32Exception) { MessageBox.Show(this, "无法打开 Microsoft Store。", "智悲佛网"); }
+            return;
+        }
         if (outdatedUpgrade is {} release) OpenUpdateDownload(release);
     }
 
@@ -936,12 +973,13 @@ public partial class MainWindow : Window
         var settings = Group("设置");
         Row(settings, "清除缓存", "清除", "drive", () => { covers.Clear(); return Task.FromResult("已清除"); });
         Row(settings, "刷新网络线路", "刷新", "refresh", RefreshRoutes, "正在检测…");
-        Row(settings, "检查更新", "检查", "refresh", () => CheckForUpdates(true), "正在检查…");
+        if (!AppDistribution.StoreManaged)
+            Row(settings, "检查更新", "检查", "refresh", () => CheckForUpdates(true), "正在检查…");
         var links = Group("关于");
         foreach (var (name, caption, glyph, url) in new[] { ("联系", "hello@zhibeifw.com", "email", "mailto:hello@zhibeifw.com"),
             ("隐私政策", "打开", "privacy", "https://zhibeifw.com/privacy"), ("源代码", "打开", "code", "https://github.com/zhibeifw/zhibeifw-app") })
             Row(links, name, caption, glyph, () => { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); return Task.FromResult(caption); });
-        var footer = new TextBlock { Text = $"智悲佛网\n版本 {Version}", FontSize = 12, TextAlignment = TextAlignment.Center, Margin = new(0, 16, 0, 0) };
+        var footer = new TextBlock { Text = $"智悲佛网\n{AppDistribution.AboutVersion}", FontSize = 12, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new(0, 16, 0, 0) };
         footer.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
         DockPanel.SetDock(footer, Dock.Bottom);
         body.Children.Add(footer);

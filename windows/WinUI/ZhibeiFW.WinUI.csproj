@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <UseWinUI>true</UseWinUI>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <WindowsAppSdkDeploymentManagerInitialize>false</WindowsAppSdkDeploymentManagerInitialize>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <SupportedOSPlatformVersion>10.0.22621.0</SupportedOSPlatformVersion>
+    <StartupObject>Zhibei.Desktop.Program</StartupObject>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN;ZBFW_WINUI</DefineConstants>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>智悲佛网</AssemblyName>
+    <RootNamespace>Zhibei.Desktop</RootNamespace>
+    <ApplicationIcon>../App/App.ico</ApplicationIcon>
+    <Company>智悲佛网</Company>
+    <Product>智悲佛网</Product>
+    <VersionConfig>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../Version.xcconfig'))</VersionConfig>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match('$(VersionConfig)', '(?m)^MARKETING_VERSION\s*=\s*([\d.]+)').Groups[1].Value)</Version>
+    <BuildNumber>$([System.Text.RegularExpressions.Regex]::Match('$(VersionConfig)', '(?m)^CURRENT_PROJECT_VERSION\s*=\s*(\d+)').Groups[1].Value)</BuildNumber>
+    <FileVersion>$(Version).$([System.Text.RegularExpressions.Regex]::Match('$(BuildNumber)', '\d{2}$').Value)</FileVersion>
+    <InformationalVersion>$(Version)+$(BuildNumber)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ZhibeiStoreBuild)' == 'true'">
+    <DefineConstants>$(DefineConstants);ZHIBEI_STORE_BUILD</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ZhibeiTestBuild)' == 'true'">
+    <DefineConstants>$(DefineConstants);ZHIBEI_TEST_BUILD</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Core.csproj"/>
+    <Compile Include="../App/AppDistribution.cs" Link="AppDistribution.cs"/>
+    <Compile Include="../App/CatalogRecovery.cs" Link="CatalogRecovery.cs"/>
+    <Compile Include="../App/InstanceActivation.cs" Link="InstanceActivation.cs"/>
+    <Compile Include="../App/InstallerOrigin.cs" Link="InstallerOrigin.cs"/>
+    <Compile Include="../App/PlaybackSpectrum.cs" Link="PlaybackSpectrum.cs"/>
+    <Compile Include="../App/Player.cs" Link="Player.cs"/>
+    <Compile Include="../App/CoverCache.cs" Link="CoverCache.cs"/>
+    <Compile Include="../App/CoverConnection.cs" Link="CoverConnection.cs"/>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0"/>
+    <EmbeddedResource Include="../../doc/icons.json" LogicalName="catalog-icons.json"/>
+    <EmbeddedResource Include="../../doc/design-tokens.json" LogicalName="design.json"/>
+    <Content Include="../App/App.ico" Link="App.ico" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

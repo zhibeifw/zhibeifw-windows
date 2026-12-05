@@ -5,7 +5,7 @@ namespace Zhibei.Desktop;
 
 // WASAPI process loopback analyses only this player's output, including child
 // processes. It neither opens an input device nor stores the audio samples.
-public sealed class PlaybackSpectrum(Action<double[]> deliver)
+public sealed class PlaybackSpectrum(Action<double[]> deliver, Action<Action>? dispatch = null)
 {
     CancellationTokenSource? current;
 
@@ -90,7 +90,7 @@ public sealed class PlaybackSpectrum(Action<double[]> deliver)
                             {
                                 var bands = spectrum.Add((sample[i] + sample[i + 1]) / 65536d, sampleRate);
                                 if (bands == null || elapsed.ElapsedMilliseconds < 45) continue;
-                                _ = System.Windows.Application.Current.Dispatcher.InvokeAsync(() => { if (!token.IsCancellationRequested) deliver(bands); });
+                                Post(() => { if (!token.IsCancellationRequested) deliver(bands); });
                                 elapsed.Restart();
                             }
                         }
@@ -102,6 +102,14 @@ public sealed class PlaybackSpectrum(Action<double[]> deliver)
             finally { client.Stop(); }
         }
         finally { Marshal.ReleaseComObject(packets); }
+    }
+
+    void Post(Action work)
+    {
+        if (dispatch is not null) { dispatch(work); return; }
+#if !ZBFW_WINUI
+        _ = System.Windows.Application.Current.Dispatcher.InvokeAsync(work);
+#endif
     }
 
     [StructLayout(LayoutKind.Explicit)]

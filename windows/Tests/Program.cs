@@ -16,6 +16,13 @@ void Check(bool value, string label)
     if (!value) throw new Exception(label);
     checks++;
 }
+Check(CourseLink.Parse("zhibeifw://series?id=%E8%AF%BE_01") == "课_01", "课程链接解码");
+Check(CourseLink.Parse("zhibeifw://series?id=课_01") == "课_01", "系统已解码的课程链接");
+Check(CourseLink.Parse("zhibeifw://series/?id=%E8%AF%BE_01") == "课_01", "Edge 交接的课程链接");
+foreach (string invalid in new[] { "zhibeifw://player?id=课_01", "zhibeifw://series?id=",
+    "zhibeifw://series/other?id=课", "zhibeifw://series?id=课&extra=1", "zhibeifw://series?id=课%2F其他", "zhibeifw://series?id=课%252F",
+    "zhibeifw://series?id=" + new string('a', 101), "https://web.zhibeifw.com/#series/课" })
+    Check(CourseLink.Parse(invalid) == null, "无效课程链接：" + invalid);
 foreach (var (name, validate) in new (string, Func<string, bool>)[] {
     ("ids", Catalog.ValidId), ("paths", Catalog.ValidPath), ("origins", Catalog.ValidOrigin) })
 {
@@ -109,6 +116,12 @@ try
     var afterReminder = now.AddDays(7).AddMinutes(1);
     Check((await new WindowsUpdateChecker(reopened, network, "2026.12.01").Check(true, afterReminder, default)).Status == WindowsUpdateStatus.Current, "同版本即为最新");
     Check((await new WindowsUpdateChecker(reopened, network, "2026.10.01").Check(true, afterReminder, default)).Status == WindowsUpdateStatus.Outdated, "低于最低版本");
+    var storeUpdate = await new WindowsUpdateChecker(reopened, network, "2026.11.27", storeManaged: true)
+        .Check(false, afterReminder, default);
+    Check(storeUpdate.Status == WindowsUpdateStatus.Current && !storeUpdate.ShowDialog, "商店版不提示下载官网新版");
+    var storeOutdated = await new WindowsUpdateChecker(reopened, network, "2026.10.01", storeManaged: true)
+        .Check(false, afterReminder, default);
+    Check(storeOutdated.Status == WindowsUpdateStatus.Outdated && !storeOutdated.ShowDialog, "商店版保留最低版本提示");
     handler.UpgradeBody = """{"windows":{}}""";
     handler.UpgradeTag = "\"broken\"";
     Check((await updates.Check(true, afterReminder, default)).Status == WindowsUpdateStatus.Failed &&
