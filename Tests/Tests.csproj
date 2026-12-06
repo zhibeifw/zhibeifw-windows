@@ -9,6 +9,6 @@
     <Compile Include="../App/InstanceActivation.cs" Link="InstanceActivation.cs"/>
     <Compile Include="../App/AppDistribution.cs" Link="AppDistribution.cs"/>
     <ProjectReference Include="../Core/Core.csproj"/>
-    <None Include="../../doc/test-vectors/*.json" Link="vectors/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../doc/test-vectors/*.json" Link="vectors/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

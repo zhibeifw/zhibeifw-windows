@@ -21,7 +21,7 @@
     <ApplicationIcon>../App/App.ico</ApplicationIcon>
     <Company>智悲佛网</Company>
     <Product>智悲佛网</Product>
-    <VersionConfig>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../Version.xcconfig'))</VersionConfig>
+    <VersionConfig>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../Version.xcconfig'))</VersionConfig>
     <Version>$([System.Text.RegularExpressions.Regex]::Match('$(VersionConfig)', '(?m)^MARKETING_VERSION\s*=\s*([\d.]+)').Groups[1].Value)</Version>
     <BuildNumber>$([System.Text.RegularExpressions.Regex]::Match('$(VersionConfig)', '(?m)^CURRENT_PROJECT_VERSION\s*=\s*(\d+)').Groups[1].Value)</BuildNumber>
     <FileVersion>$(Version).$([System.Text.RegularExpressions.Regex]::Match('$(BuildNumber)', '\d{2}$').Value)</FileVersion>
@@ -45,8 +45,8 @@
     <Compile Include="../App/CoverCache.cs" Link="CoverCache.cs"/>
     <Compile Include="../App/CoverConnection.cs" Link="CoverConnection.cs"/>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0"/>
-    <EmbeddedResource Include="../../doc/icons.json" LogicalName="catalog-icons.json"/>
-    <EmbeddedResource Include="../../doc/design-tokens.json" LogicalName="design.json"/>
+    <EmbeddedResource Include="../doc/icons.json" LogicalName="catalog-icons.json"/>
+    <EmbeddedResource Include="../doc/design-tokens.json" LogicalName="design.json"/>
     <Content Include="../App/App.ico" Link="App.ico" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

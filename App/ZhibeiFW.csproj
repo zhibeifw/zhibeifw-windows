@@ -11,7 +11,7 @@
     <ApplicationIcon>App.ico</ApplicationIcon>
     <Company>智悲佛网</Company>
     <Product>智悲佛网</Product>
-    <VersionConfig>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../Version.xcconfig'))</VersionConfig>
+    <VersionConfig>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../Version.xcconfig'))</VersionConfig>
     <Version>$([System.Text.RegularExpressions.Regex]::Match('$(VersionConfig)', '(?m)^MARKETING_VERSION\s*=\s*([\d.]+)').Groups[1].Value)</Version>
     <BuildNumber>$([System.Text.RegularExpressions.Regex]::Match('$(VersionConfig)', '(?m)^CURRENT_PROJECT_VERSION\s*=\s*(\d+)').Groups[1].Value)</BuildNumber>
     <FileVersion>$(Version).$([System.Text.RegularExpressions.Regex]::Match('$(BuildNumber)', '\d{2}$').Value)</FileVersion>
@@ -27,8 +27,8 @@
   <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj"/>
     <Resource Include="App.ico"/>
-    <Resource Include="../../ios/ZhibeiFWMac/Resources/Assets.xcassets/Logo.imageset/logo.png" Link="LaunchLogo.png"/>
-    <EmbeddedResource Include="../../doc/icons.json" LogicalName="catalog-icons.json"/>
-    <EmbeddedResource Include="../../doc/design-tokens.json" LogicalName="design.json"/>
+    <Resource Include="../Assets/logo.png" Link="LaunchLogo.png"/>
+    <EmbeddedResource Include="../doc/icons.json" LogicalName="catalog-icons.json"/>
+    <EmbeddedResource Include="../doc/design-tokens.json" LogicalName="design.json"/>
   </ItemGroup>
 </Project>

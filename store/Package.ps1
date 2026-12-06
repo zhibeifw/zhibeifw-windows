@@ -8,7 +8,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $payload = (Resolve-Path $PayloadDirectory).Path
 $notices = (Resolve-Path $NoticeDirectory).Path
 $makeAppx = (Resolve-Path $MakeAppx).Path
@@ -36,7 +36,7 @@ $bundle = Join-Path $output "zhibeifw-$version-win-$suffix.msixbundle"
 if (Test-Path -LiteralPath $bundle) { throw "The output already exists: $bundle" }
 
 Add-Type -AssemblyName System.Drawing
-$logoPath = Join-Path $repo 'ios/ZhibeiFWMac/Resources/Assets.xcassets/Logo.imageset/logo.png'
+$logoPath = Join-Path $repo 'Assets/logo.png'
 $logo = [System.Drawing.Image]::FromFile($logoPath)
 $stage = Join-Path $output ('.package-' + [guid]::NewGuid().ToString('N'))
 try {

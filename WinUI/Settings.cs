@@ -50,7 +50,7 @@ internal sealed partial class MainWindow
         var links = Group("关于");
         foreach (var (label, caption, glyph, url) in new[] { ("联系", "hello@zhibeifw.com", "email", "mailto:hello@zhibeifw.com"),
             ("隐私政策", "打开", "privacy", "https://zhibeifw.com/privacy"),
-            ("源代码", "打开", "code", "https://github.com/zhibeifw/zhibeifw-windows") })
+            ("源代码", "打开", "code", "https://github.com/zhibeifw") })
             AddSetting(links, label, caption, glyph, async () =>
                 await Windows.System.Launcher.LaunchUriAsync(new Uri(url)) ? caption : "无法打开");
 

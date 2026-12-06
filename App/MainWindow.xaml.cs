@@ -977,7 +977,7 @@ public partial class MainWindow : Window
             Row(settings, "检查更新", "检查", "refresh", () => CheckForUpdates(true), "正在检查…");
         var links = Group("关于");
         foreach (var (name, caption, glyph, url) in new[] { ("联系", "hello@zhibeifw.com", "email", "mailto:hello@zhibeifw.com"),
-            ("隐私政策", "打开", "privacy", "https://zhibeifw.com/privacy"), ("源代码", "打开", "code", "https://github.com/zhibeifw/zhibeifw-windows") })
+            ("隐私政策", "打开", "privacy", "https://zhibeifw.com/privacy"), ("源代码", "打开", "code", "https://github.com/zhibeifw") })
             Row(links, name, caption, glyph, () => { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); return Task.FromResult(caption); });
         var footer = new TextBlock { Text = $"智悲佛网\n{AppDistribution.AboutVersion}", FontSize = 12, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new(0, 16, 0, 0) };
         footer.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
