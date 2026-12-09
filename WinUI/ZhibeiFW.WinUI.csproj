@@ -44,7 +44,7 @@
     <Compile Include="../App/Player.cs" Link="Player.cs"/>
     <Compile Include="../App/CoverCache.cs" Link="CoverCache.cs"/>
     <Compile Include="../App/CoverConnection.cs" Link="CoverConnection.cs"/>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0"/>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2"/>
     <EmbeddedResource Include="../doc/icons.json" LogicalName="catalog-icons.json"/>
     <EmbeddedResource Include="../doc/design-tokens.json" LogicalName="design.json"/>
     <Content Include="../App/App.ico" Link="App.ico" CopyToOutputDirectory="PreserveNewest"/>
